@@ -10,9 +10,13 @@
           [String]
           $ou_path
       )
+      # cybercore-move-to-ou: the lookup below used to end in "> $null", which
+      # left $target_ou empty, so the "already there" test never matched and the
+      # move ran every time. An OU that does not exist was reported as
+      # "unchanged"; it now fails the task and names the OU.
       try {
         $Ansible.Changed = $false
-        $target_ou = Get-ADOrganizationalUnit -Identity $ou_path > $null
+        $target_ou = Get-ADOrganizationalUnit -Identity $ou_path
         $server = Get-AdComputer -Identity $hostname
         $actual_location = ($server.DistinguishedName.split(',')| select -Skip 1) -join ','
         if (($actual_location -eq "CN=Computers," + $target_ou.DistinguishedName) -Or ($actual_location -eq $target_ou.DistinguishedName)) {
@@ -22,10 +26,11 @@
           $Ansible.Changed = $true
         }
       } catch [Microsoft.ActiveDirectory.Management.ADIdentityNotFoundException] {
-        $Ansible.Changed = $false
+        throw "move_to_ou: '$hostname' could not be moved to '$ou_path': the computer or the OU does not exist."
       }
+    error_action: stop
     parameters:
       hostname: "{{item.value.hostname}}"
       ou_path:  "{{item.value.path|default('')}}"
-  when: item.value.type != 'dc' and member_domain == item.value.domain and (item.value.use_laps is not defined or item.value.use_laps != true)
+  when: item.value.path is defined and item.value.type != 'dc' and member_domain == item.value.domain and (item.value.use_laps is not defined or item.value.use_laps != true)
   with_dict: "{{hosts_dict}}"

@@ -1,9 +1,10 @@
 - name: Enable SMBV1 feature
-  win_feature:
+  # cybercore-smbv1-optional-feature: SMB1Protocol is a DISM optional-feature name, which win_feature
+  # (Install-WindowsFeature, where it is FS-SMB1) rejects; this works on Server and Windows 11.
+  ansible.windows.win_optional_feature:
     name: SMB1Protocol
     state: present
-    include_sub_features: yes
-    include_management_tools: yes
+    include_parent: yes
   register: win_feature
 
 - name: Reboot if feature requires it

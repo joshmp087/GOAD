@@ -1,3 +1,10 @@
+# cybercore-laps-guard: a host with use_laps in a domain that defines no laps_path
+# used to skip every LAPS task and report success.
+- name: Refuse LAPS on a host whose domain defines no LAPS OU
+  ansible.builtin.fail:
+    msg: "This host has use_laps set, and its domain defines no laps_path, so LAPS would not be installed."
+  when: use_laps == true and laps_path == false
+
 - name: laps server install
   import_tasks: install.yml
   when: laps_path != false and use_laps == true

@@ -87,7 +87,21 @@
 
 # Install the database with a domain admin user
 - name: Install the database
-  win_command: c:\setup\mssql\sql_installer.exe /configurationfile=c:\setup\mssql\sql_conf.ini /IACCEPTSQLSERVERLICENSETERMS /MEDIAPATH=c:\setup\mssql\media /QUIET /HIDEPROGRESSBAR
+  win_shell: |
+    # cybercore-offline-mssql: install SQL from extracted media via setup.exe (no SSEI / no network)
+    $ErrorActionPreference = "Stop"
+    $base  = Join-Path (Join-Path $env:SystemDrive "setup") "mssql"
+    $media = Join-Path (Join-Path $base "media") "SQLEXPR_x64_ENU.exe"
+    $ex    = Join-Path $base "extracted"
+    $setup = Join-Path $ex "setup.exe"
+    $conf  = Join-Path $base "sql_conf.ini"
+    if (-not (Test-Path $media)) { Write-Error ("no offline SQL media: " + $media); exit 1 }
+    if (-not (Test-Path $setup)) { Start-Process -Wait -FilePath $media -ArgumentList "/q",("/x:" + $ex) }
+    if (-not (Test-Path $setup)) { Write-Error "extraction produced no setup.exe"; exit 1 }
+    $proc = Start-Process -Wait -PassThru -FilePath $setup -ArgumentList ("/configurationfile=" + $conf),"/IACCEPTSQLSERVERLICENSETERMS","/QUIET"
+    Write-Output ("SETUP_EXIT=" + $proc.ExitCode)
+    if ($proc.ExitCode -eq 3010) { exit 0 }
+    exit $proc.ExitCode
   args:
     chdir: c:\setup
   vars:

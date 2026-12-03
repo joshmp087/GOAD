@@ -7,3 +7,12 @@
     name: LDAPServerSigningRequirements
     type: dword
     data: 0
+
+# cybercore-ldap-signing: the value above is not read by a DC. Its LDAP signing
+# requirement is NTDS\Parameters\LDAPServerIntegrity (0 = none).
+- name: Disable LDAP signing on the DC (LDAPServerIntegrity = 0)
+  ansible.windows.win_regedit:
+    path: HKLM:\SYSTEM\CurrentControlSet\Services\NTDS\Parameters
+    name: LDAPServerIntegrity
+    type: dword
+    data: 0

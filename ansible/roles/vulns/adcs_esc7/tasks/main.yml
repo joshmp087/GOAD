@@ -12,18 +12,15 @@
           [String]
           $caManagerUser
       )
-      if (Get-Module -ListAvailable -Name PSPKI) {
-        $Ansible.Changed = $false
-      } else {
-        Import-Module -Name PSPKI
-        $caHostname = Get-CertificationAuthority | Select-Object -ExpandProperty ComputerName
-        try {
-          Get-CertificationAuthority "$caHostname" | Get-CertificationAuthorityAcl | Add-CertificationAuthorityAcl -Identity "$caManagerUser" -AccessType "Allow" -AccessMask "ManageCa" | Set-CertificationAuthorityAcl -RestartCA
-          $Ansible.Changed = $true
-        } catch {
-          $Ansible.Changed = $false
-        }
-      }
+      # cybercore-adcs-esc7: this used to grant the right only when the PSPKI module
+      # was NOT installed, and the task above installs it, so it never ran. A
+      # failure was also swallowed and reported as "unchanged". It now always
+      # grants, and a failure fails the task.
+      $ErrorActionPreference = 'Stop'
+      Import-Module -Name PSPKI
+      $caHostname = Get-CertificationAuthority | Select-Object -ExpandProperty ComputerName
+      Get-CertificationAuthority "$caHostname" | Get-CertificationAuthorityAcl | Add-CertificationAuthorityAcl -Identity "$caManagerUser" -AccessType "Allow" -AccessMask "ManageCa" | Set-CertificationAuthorityAcl -RestartCA
+      $Ansible.Changed = $true
     error_action: stop
     parameters:
       caManagerUser: "{{item.value.ca_manager}}"

@@ -6,7 +6,8 @@
       Move-ADObject -Identity $server.DistinguishedName -TargetPath "{{laps_path}}"
       $true
     } catch [Microsoft.ActiveDirectory.Management.ADIdentityNotFoundException] {
-      $false
+      # cybercore-laps-guard: this used to print False and carry on.
+      throw "LAPS: {{hostname}} could not be moved to {{laps_path}}: the computer or the OU does not exist."
     }
   vars:
     hostname: "{{item.value.hostname}}"
