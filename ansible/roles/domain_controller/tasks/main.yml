@@ -14,10 +14,15 @@
     safe_mode_password: "{{domain_password}}"
   register: check_domain
 
+# cybercore-ready-not-sleep: this used to sleep 300 seconds after the reboot and
+# hope the directory was up. It now waits until the directory answers, however
+# long or short that is. If it still has not answered seven minutes after the
+# boot the play goes on, which is what the fixed sleep always did.
 - name: Reboot to complete domain creation
   win_reboot:
     reboot_timeout: 900
-    post_reboot_delay: 300
+    post_reboot_delay: 15
+    test_command: "try { Import-Module ActiveDirectory; Get-ADDomain | Out-Null } catch { if (((Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime).TotalSeconds -lt 420) { throw } }"
   when: check_domain.changed
 
 - name: Ensure the server is a domain controller
@@ -32,7 +37,8 @@
 - name: Reboot to complete domain controller setup
   win_reboot:
     reboot_timeout: 900
-    post_reboot_delay: 100
+    post_reboot_delay: 15
+    test_command: "try { Import-Module ActiveDirectory; Get-ADDomain | Out-Null } catch { if (((Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime).TotalSeconds -lt 420) { throw } }"
   when: check_domain_controller.changed
 
 # DNSCHANGE

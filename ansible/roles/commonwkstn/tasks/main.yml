@@ -20,9 +20,13 @@
     state: domain
   register: domain_state
 
+# cybercore-ready-not-sleep: waits until the machine's secure channel to its
+# domain is up, not a fixed 100 seconds (and no longer than three minutes after
+# the boot, so it can never be much slower than the sleep it replaces).
 - name: Reboot if needed
-  win_reboot:    
+  win_reboot:
     reboot_timeout: 1500
-    post_reboot_delay: 100
+    post_reboot_delay: 15
+    test_command: "if (-not (Test-ComputerSecureChannel)) { if (((Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime).TotalSeconds -lt 180) { throw 'the secure channel to the domain is not up yet' } }"
   when: domain_state.reboot_required
 

@@ -14,9 +14,12 @@
       # left $target_ou empty, so the "already there" test never matched and the
       # move ran every time. An OU that does not exist was reported as
       # "unchanged"; it now fails the task and names the OU.
+      # The target is read with Get-ADObject, not Get-ADOrganizationalUnit: a
+      # host's path is very often the domain root itself, which is not an OU,
+      # and a machine left in CN=Computers under it is already where it belongs.
       try {
         $Ansible.Changed = $false
-        $target_ou = Get-ADOrganizationalUnit -Identity $ou_path
+        $target_ou = Get-ADObject -Identity $ou_path
         $server = Get-AdComputer -Identity $hostname
         $actual_location = ($server.DistinguishedName.split(',')| select -Skip 1) -join ','
         if (($actual_location -eq "CN=Computers," + $target_ou.DistinguishedName) -Or ($actual_location -eq $target_ou.DistinguishedName)) {

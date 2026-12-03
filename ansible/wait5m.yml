@@ -1,7 +1,25 @@
-- name: "wait"
-  hosts: localhost
-  connection: local
+# cybercore-ready-not-sleep: this play used to pause for five minutes so the
+# directory would be answering before machines were joined to it. It now asks
+# every domain controller instead (does the directory answer, are SYSVOL and
+# NETLOGON published), every ten seconds for up to five minutes, and goes on as
+# soon as they all say yes. If one never does, it goes on after the five minutes
+# exactly as the pause did.
+- name: "wait until every domain controller is answering"
+  hosts: dc
+  gather_facts: no
   tasks:
-    - name: Wait 5 minutes to finish
-      ansible.builtin.pause:
-        minutes: 5
+    - name: The directory answers and its shares are published
+      ansible.windows.win_powershell:
+        script: |
+          $ErrorActionPreference = 'Stop'
+          Import-Module ActiveDirectory
+          Get-ADDomain | Out-Null
+          foreach ($share in 'SYSVOL', 'NETLOGON') {
+            if (-not (Get-SmbShare -Name $share -ErrorAction SilentlyContinue)) { throw "$share is not shared yet" }
+          }
+          $Ansible.Changed = $false
+      register: cc_directory_ready
+      until: cc_directory_ready is not failed
+      retries: 30
+      delay: 10
+      ignore_errors: yes

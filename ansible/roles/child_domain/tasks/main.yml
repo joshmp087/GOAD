@@ -78,10 +78,12 @@
       NewDomainName: "{{domain.split('.')[0]}}"
   register: child_result
 
+# cybercore-ready-not-sleep: waits for the new domain to answer, not 100 seconds.
 - name: Reboot
   win_reboot:
     reboot_timeout: 900
-    post_reboot_delay: 100
+    post_reboot_delay: 15
+    test_command: "try { Import-Module ActiveDirectory; Get-ADDomain | Out-Null } catch { if (((Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime).TotalSeconds -lt 420) { throw } }"
   when: child_result.changed
 
 # - name: "enable interface {{nat_adapter}} after domain joined"
